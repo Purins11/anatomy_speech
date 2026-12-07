@@ -1,4 +1,4 @@
-const CACHE = "anatomy-speech-v4";
+const CACHE = "anatomy-speech-v5";
 const ASSETS = ["./", "./index.html", "./dict.js", "./manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

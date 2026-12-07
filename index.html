@@ -83,10 +83,11 @@
   <div class="card">
     <details>
       <summary>📖 用語辞書（内蔵 <span id="builtinCount"></span>語＋マイ辞書 <span id="userCount"></span>語）</summary>
-      <p class="note">誤変換される語があったら、ここに追加すると次から正しく変換されます。読みはひらがなで。</p>
+      <p class="note">誤変換される語があったら、ここに追加すると次から正しく変換されます。読みはひらがなで。実際に化けた形（例：腹臥位→服害）が分かれば「誤変換の例」にも入れると確実に直ります。</p>
       <div class="dictForm">
         <input id="newTerm" placeholder="用語（例：手根管）">
         <input id="newReading" placeholder="読み（例：しゅこんかん）">
+        <input id="newWrong" placeholder="誤変換の例（任意・例：服害）">
         <button id="addTermBtn">追加</button>
       </div>
       <div id="userTerms"></div>
@@ -132,7 +133,7 @@
       var div = document.createElement("div");
       div.className = "termItem";
       var span = document.createElement("span");
-      span.textContent = u.term + "（" + u.reading + "）";
+      span.textContent = u.term + "（" + u.reading + "）" + ((u.wrongs && u.wrongs.length) ? " ← " + u.wrongs.join("・") : "");
       var del = document.createElement("button");
       del.textContent = "削除";
       del.addEventListener("click", function(){
@@ -149,10 +150,13 @@
     var reading = document.getElementById("newReading").value.trim().replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
     if(!term || !reading){ alert("用語と読みの両方を入れてください"); return; }
     var t = loadUserTerms();
-    t.push({term:term, reading:reading, wrongs:[]});
+    var wrongVal = document.getElementById("newWrong").value.trim();
+    var wrongs = wrongVal ? wrongVal.split(/[、,\s]+/).filter(function(x){ return x; }) : [];
+    t.push({term:term, reading:reading, wrongs:wrongs});
     saveUserTerms(t); renderUserTerms();
     document.getElementById("newTerm").value = "";
     document.getElementById("newReading").value = "";
+    document.getElementById("newWrong").value = "";
   });
 
   // ---- 下書き保存 ----
