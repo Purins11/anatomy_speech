@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>解剖音声メモ | anatomy_speech</title>
+<meta name="theme-color" content="#0e7c86">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+<style>
+  :root{
+    --bg:#f6f8f8; --card:#ffffff; --ink:#1d2a2c; --muted:#5f7377;
+    --accent:#0e7c86; --accent-ink:#ffffff; --danger:#d64545;
+    --chip:#e3f2f3; --border:#d7e2e3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#10181a; --card:#1a2427; --ink:#e8f0f1; --muted:#9db4b8; --chip:#173a3e; --border:#2c3f43; }
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap{ max-width:720px; margin:0 auto; padding:16px 16px 40px; }
+  header h1{ font-size:20px; margin:8px 0 2px; }
+  header p{ margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  #recBtn{
+    width:100%; padding:18px; font-size:19px; font-weight:700; border:none; border-radius:14px;
+    background:var(--accent); color:var(--accent-ink); cursor:pointer;
+  }
+  #recBtn.recording{ background:var(--danger); }
+  #status{ text-align:center; color:var(--muted); font-size:13px; margin-top:8px; min-height:18px; }
+  #interim{ color:var(--muted); font-size:15px; min-height:24px; margin-top:6px; word-break:break-all; }
+  textarea{
+    width:100%; min-height:180px; font-size:16px; line-height:1.7; padding:10px;
+    border:1px solid var(--border); border-radius:10px; background:var(--card); color:var(--ink); resize:vertical;
+  }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .row button{
+    flex:1; min-width:100px; padding:11px; font-size:14px; border-radius:10px; cursor:pointer;
+    border:1px solid var(--border); background:var(--card); color:var(--ink);
+  }
+  .row button.primary{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  #replLog{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip{ background:var(--chip); border-radius:999px; padding:3px 10px; font-size:12px; }
+  .chip b{ color:var(--accent); }
+  details summary{ cursor:pointer; font-weight:700; font-size:15px; }
+  .dictForm{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .dictForm input{ flex:1; min-width:120px; padding:9px; font-size:14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--ink); }
+  .dictForm button{ padding:9px 14px; border-radius:8px; border:none; background:var(--accent); color:var(--accent-ink); font-size:14px; cursor:pointer; }
+  .termItem{ display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
+  .termItem button{ border:none; background:none; color:var(--danger); font-size:13px; cursor:pointer; }
+  .note{ color:var(--muted); font-size:12px; line-height:1.6; }
+  .warn{ background:#fdf3e3; border:1px solid #e8cf9f; color:#6b5312; border-radius:10px; padding:10px; font-size:13px; margin-bottom:12px; display:none; }
+  @media (prefers-color-scheme: dark){ .warn{ background:#3a2f14; color:#ecd9a0; border-color:#6b5312; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎙️ 解剖音声メモ</h1>
+    <p>解剖学用語に強い音声入力。話すと用語辞書で変換を直して記録します。</p>
+  </header>
+
+  <div class="warn" id="unsupported">
+    このブラウザでは音声認識（Web Speech API）が使えません。Android の Chrome で開いてください。
+  </div>
+
+  <div class="card">
+    <button id="recBtn">● 録音開始</button>
+    <div id="status">ボタンを押して話してください</div>
+    <div id="interim"></div>
+  </div>
+
+  <div class="card">
+    <textarea id="output" placeholder="ここに変換後の文章が入ります。そのまま編集もできます。"></textarea>
+    <div id="replLog" aria-label="置換ログ"></div>
+    <div class="row">
+      <button class="primary" id="copyBtn">コピー</button>
+      <button id="dlBtn">.mdで保存</button>
+      <button id="clearBtn">クリア</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>📖 用語辞書（内蔵 <span id="builtinCount"></span>語＋マイ辞書 <span id="userCount"></span>語）</summary>
+      <p class="note">誤変換される語があったら、ここに追加すると次から正しく変換されます。読みはひらがなで。</p>
+      <div class="dictForm">
+        <input id="newTerm" placeholder="用語（例：手根管）">
+        <input id="newReading" placeholder="読み（例：しゅこんかん）">
+        <button id="addTermBtn">追加</button>
+      </div>
+      <div id="userTerms"></div>
+    </details>
+  </div>
+
+  <p class="note">
+    使い方のコツ：句読点は「てん」「まる」と言うと「、」「。」になります（簡易対応）。
+    音声認識は Chrome のサーバーで処理されます。患者情報など機微な内容は話さないでください。
+    下書きとマイ辞書はこの端末の中にだけ保存されます。
+  </p>
+</div>
+
+<script src="dict.js"></script>
+<script>
+(function(){
+  "use strict";
+  var LS_DRAFT = "anatomy_speech_draft_v1";
+  var LS_TERMS = "anatomy_speech_user_terms_v1";
+
+  var output = document.getElementById("output");
+  var interimEl = document.getElementById("interim");
+  var statusEl = document.getElementById("status");
+  var recBtn = document.getElementById("recBtn");
+  var replLog = document.getElementById("replLog");
+
+  // ---- 辞書 ----
+  function loadUserTerms(){
+    try{ return JSON.parse(localStorage.getItem(LS_TERMS) || "[]"); }catch(e){ return []; }
+  }
+  function saveUserTerms(t){ localStorage.setItem(LS_TERMS, JSON.stringify(t)); }
+  function allTerms(){
+    return BUILTIN_TERMS.concat(loadUserTerms().map(function(u){ return [u.term, u.reading, u.wrongs || []]; }));
+  }
+  document.getElementById("builtinCount").textContent = BUILTIN_TERMS.length;
+
+  function renderUserTerms(){
+    var terms = loadUserTerms();
+    document.getElementById("userCount").textContent = terms.length;
+    var box = document.getElementById("userTerms");
+    box.innerHTML = "";
+    terms.forEach(function(u, i){
+      var div = document.createElement("div");
+      div.className = "termItem";
+      var span = document.createElement("span");
+      span.textContent = u.term + "（" + u.reading + "）";
+      var del = document.createElement("button");
+      del.textContent = "削除";
+      del.addEventListener("click", function(){
+        var t = loadUserTerms(); t.splice(i, 1); saveUserTerms(t); renderUserTerms();
+      });
+      div.appendChild(span); div.appendChild(del);
+      box.appendChild(div);
+    });
+  }
+  renderUserTerms();
+
+  document.getElementById("addTermBtn").addEventListener("click", function(){
+    var term = document.getElementById("newTerm").value.trim();
+    var reading = document.getElementById("newReading").value.trim();
+    if(!term || !reading){ alert("用語と読みの両方を入れてください"); return; }
+    var t = loadUserTerms();
+    t.push({term:term, reading:reading, wrongs:[]});
+    saveUserTerms(t); renderUserTerms();
+    document.getElementById("newTerm").value = "";
+    document.getElementById("newReading").value = "";
+  });
+
+  // ---- 下書き保存 ----
+  output.value = localStorage.getItem(LS_DRAFT) || "";
+  output.addEventListener("input", function(){ localStorage.setItem(LS_DRAFT, output.value); });
+
+  function logReplacements(repls){
+    repls.slice(0, 12).forEach(function(r){
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = "";
+      chip.textContent = r.from + " → ";
+      var b = document.createElement("b");
+      b.textContent = r.to;
+      chip.appendChild(b);
+      replLog.prepend(chip);
+    });
+    while(replLog.children.length > 24){ replLog.removeChild(replLog.lastChild); }
+  }
+
+  function postProcess(raw){
+    var t = raw.replace(/てん/g, "、").replace(/まる/g, "。");
+    var r = processText(t, allTerms());
+    if(r.replacements.length) logReplacements(r.replacements);
+    return r.text;
+  }
+
+  // ---- 音声認識 ----
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    document.getElementById("unsupported").style.display = "block";
+    recBtn.disabled = true;
+    statusEl.textContent = "音声認識が使えないブラウザです";
+    return;
+  }
+  var recog = new SR();
+  recog.lang = "ja-JP";
+  recog.continuous = true;
+  recog.interimResults = true;
+
+  var recording = false;
+  var shouldRestart = false;
+
+  recog.onresult = function(ev){
+    var interim = "";
+    for(var i = ev.resultIndex; i < ev.results.length; i++){
+      var res = ev.results[i];
+      if(res.isFinal){
+        var text = postProcess(res[0].transcript);
+        if(text){
+          output.value += (output.value && !/[。\n]$/.test(output.value) ? "" : "") + text;
+          localStorage.setItem(LS_DRAFT, output.value);
+          output.scrollTop = output.scrollHeight;
+        }
+      } else {
+        interim += res[0].transcript;
+      }
+    }
+    interimEl.textContent = interim;
+  };
+  recog.onend = function(){
+    if(shouldRestart){
+      try{ recog.start(); }catch(e){}
+    } else {
+      recording = false;
+      recBtn.textContent = "● 録音開始";
+      recBtn.classList.remove("recording");
+      statusEl.textContent = "止まりました";
+      interimEl.textContent = "";
+    }
+  };
+  recog.onerror = function(ev){
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      shouldRestart = false;
+      statusEl.textContent = "マイクの使用が許可されていません。ブラウザの設定を確認してください。";
+    } else if(ev.error !== "aborted" && ev.error !== "no-speech"){
+      statusEl.textContent = "エラー：" + ev.error;
+    }
+  };
+
+  recBtn.addEventListener("click", function(){
+    if(recording){
+      shouldRestart = false;
+      recog.stop();
+    } else {
+      try{
+        recog.start();
+        recording = true;
+        shouldRestart = true;
+        recBtn.textContent = "■ 止める";
+        recBtn.classList.add("recording");
+        statusEl.textContent = "聞き取り中…話してください";
+      }catch(e){}
+    }
+  });
+
+  // ---- 出力まわり ----
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    if(!output.value) return;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(output.value).then(function(){ statusEl.textContent = "コピーしました"; });
+    } else {
+      output.select(); document.execCommand("copy"); statusEl.textContent = "コピーしました";
+    }
+  });
+  document.getElementById("dlBtn").addEventListener("click", function(){
+    if(!output.value) return;
+    var blob = new Blob([output.value], {type:"text/markdown"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    var d = new Date();
+    a.download = "anatomy-memo-" + d.toISOString().slice(0,10) + ".md";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    if(output.value && !confirm("文章を全部消しますか？")) return;
+    output.value = "";
+    localStorage.setItem(LS_DRAFT, "");
+    replLog.innerHTML = "";
+  });
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
