@@ -268,15 +268,34 @@ const BUILTIN_TERMS = [
 ["膝胸位","しつきょうい",[]],
 ["砕石位","さいせきい",[]],
 ["立位","りつい",[]],
+
+// ---- 拡張：筋の部分・縁 ----
+["内側縁","ないそくえん",["内側園","ないそく園","内側えん"]],
+["外側縁","がいそくえん",["外側園","がいそく園"]],
+["前縁","ぜんえん",[]],
+["後縁","こうえん",[]],
+["上縁","じょうえん",[]],
+["下縁","かえん",[]],
+["内側唇","ないそくしん",[]],
+["外側唇","がいそくしん",[]],
+["粗線","そせん",[]],
+["筋腹","きんぷく",["金腹","金福","きん腹"]],
+["筋頭","きんとう",[]],
+["筋上膜","きんじょうまく",[]],
+["筋周膜","きんしゅうまく",[]],
+["筋内膜","きんないまく",[]],
+["筋線維","きんせんい",[]],
+["筋束","きんそく",[]],
 ];
 
 function toKatakana(s){return s.replace(/[\u3041-\u3096]/g,function(c){return String.fromCharCode(c.charCodeAt(0)+0x60);});}
+function toHiragana(s){return s.replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0x60);});}
 
 // text に対して辞書置換を適用し、{text, replacements:[{from,to}]} を返す
 function processText(text, terms){
   var rules = [];
   terms.forEach(function(t){
-    var term=t[0], reading=t[1], wrongs=t[2]||[];
+    var term=t[0], reading=toHiragana(t[1]||""), wrongs=t[2]||[];
     wrongs.forEach(function(w){ if(w && w!==term) rules.push({from:w,to:term}); });
     if(reading && reading.length>=2){
       rules.push({from:reading,to:term});

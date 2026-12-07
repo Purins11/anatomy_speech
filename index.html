@@ -146,7 +146,7 @@
 
   document.getElementById("addTermBtn").addEventListener("click", function(){
     var term = document.getElementById("newTerm").value.trim();
-    var reading = document.getElementById("newReading").value.trim();
+    var reading = document.getElementById("newReading").value.trim().replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
     if(!term || !reading){ alert("用語と読みの両方を入れてください"); return; }
     var t = loadUserTerms();
     t.push({term:term, reading:reading, wrongs:[]});
